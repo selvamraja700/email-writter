@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Reply Generator</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="page">
+        <section class="card" aria-labelledby="appTitle">
+            <header class="card-header">
+                <h1 id="appTitle">Email Reply Generator</h1>
+                <p class="subtitle">Paste an incoming email, choose a tone, and generate a ready-to-send reply.</p>
+            </header>
+
+            <form id="replyForm" class="form" novalidate>
+                <div class="field">
+                    <label for="emailContent">Original Email Content</label>
+                    <textarea
+                        id="emailContent"
+                        rows="2"
+                        placeholder="Paste the email you want to reply to..."
+                        required></textarea>
+                </div>
+
+                <div class="field">
+                    <label for="toneSelect">Tone (Optional)</label>
+                    <select id="toneSelect">
+                        <option value="">None</option>
+                        <option value="professional">Professional</option>
+                        <option value="casual">Casual</option>
+                        <option value="friendly">Friendly</option>
+                    </select>
+                </div>
+
+                <button id="generateBtn" type="submit" class="btn btn-primary" disabled>
+                    <span id="btnSpinner" class="spinner" aria-hidden="true" hidden></span>
+                    <span id="btnLabel">Generate Reply</span>
+                </button>
+            </form>
+
+            <p id="errorMsg" class="error-banner" role="alert" hidden></p>
+
+            <section id="resultSection" class="result-section" aria-live="polite" hidden>
+                <h2 class="result-title">Generated Reply:</h2>
+                <div class="field">
+                    <label for="generatedReply" class="sr-only">Generated Reply</label>
+                    <textarea id="generatedReply" rows="2" readonly></textarea>
+                </div>
+                <div class="result-actions">
+                    <button id="copyBtn" type="button" class="btn btn-secondary">
+                        Copy to Clipboard
+                    </button>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
