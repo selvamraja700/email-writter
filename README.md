@@ -1,132 +1,119 @@
 # Email Reply Generator
 
-Email Reply Generator creates ready-to-send replies from incoming emails using the Google Gemini API. It includes a Spring Boot REST API, a web interface built with HTML, CSS, and JavaScript, and a Gmail Chrome extension.
+A college project that generates email replies from incoming email text using the Google Gemini API. It consists of a Spring Boot backend, a web interface built with HTML, CSS, and JavaScript, and a Chrome extension for Gmail. There is no database; all requests are processed directly through the Gemini REST API.
 
 ![Email Reply Generator UI](images/email-reply-generator.png)
 
-## Features
+## What It Does
 
-- Generate replies from pasted email content with optional tone selection (`None`, `Professional`, `Casual`, `Friendly`)
-- Auto-resizing input and output textareas with bounded scrolling
-- One-click copy to clipboard for generated replies
-- Gmail compose toolbar integration (`AI Reply` button) via Chrome Extension Manifest V3
+- **Web App (`FrontEnd/web-app`):** Paste an email, optionally select a tone (`None`, `Professional`, `Casual`, or `Friendly`), and send it to the backend to get a reply. Both textareas start small, resize as text is added up to a fixed height limit, and scroll internally after that. Includes a **Copy to Clipboard** button.
+- **Gmail Chrome Extension (`FrontEnd/chrome-extension`):** Adds an **AI Reply** button to Gmail's compose toolbar. Clicking it reads the email content on the page, requests a reply with a `professional` tone from the local backend, and inserts the text into Gmail's compose box.
+- **Spring Boot Backend (`BackEnd/spring-boot-api`):** Exposes a `POST /api/email/generate` endpoint that builds a prompt from the email text and tone, calls the Google Gemini `generateContent` API using `WebClient`, and returns the reply text.
 
----
+## Technologies Used
+
+- **Backend:** Java, Spring Boot `3.4.1`, Spring Web, Spring WebFlux (`WebClient`), Lombok (`1.18.42`), Jackson, Maven Wrapper
+- **Web Frontend:** HTML, CSS, JavaScript (ES6+), Node.js (`http` static server)
+- **Browser Extension:** Chrome Extension Manifest V3, JavaScript
+- **External API:** Google Gemini REST API (`gemini-3.5-flash-lite`)
+
+## Changes Made in This Project
+
+Starting from the base Spring Boot and Gmail extension structure, the following updates were made:
+
+- Organized the repository into `BackEnd/` and `FrontEnd/` folders, and moved the Java classes into `controller`, `service`, and `dto` packages.
+- Built the web interface in plain HTML, CSS, and JavaScript (`FrontEnd/web-app`) and updated both textareas to resize based on content height with a `max-height` scroll limit.
+- Integrated the Google Gemini API configuration using `.env` (`spring.config.import`) and added `.env` to `.gitignore`.
+- Changed the backend server port to `9811` and updated the frontend and extension request URLs to match.
+- Added basic validation for empty requests in `EmailGeneratorService` and `EmailGeneratorController`, and fixed the selector fallback loops and button click guard in `FrontEnd/chrome-extension/content.js`.
+- Added `serve-frontend.cjs` (serves `FrontEnd/web-app` on port `5174`) and Windows scripts (`start-email-writer.ps1`, `start-email-writer.bat`) to start both servers and open Chrome.
 
 ## Project Structure
 
 ```text
 email-writer/
 ├── BackEnd/
-│   └── spring-boot-api/        # Spring Boot 3.4.1 REST API (port 9811)
+│   └── spring-boot-api/
 │       ├── src/main/java/com/email/writer/
-│       │   ├── controller/     # EmailGeneratorController
-│       │   ├── service/        # EmailGeneratorService
-│       │   ├── dto/            # EmailRequest
+│       │   ├── controller/EmailGeneratorController.java
+│       │   ├── service/EmailGeneratorService.java
+│       │   ├── dto/EmailRequest.java
 │       │   └── EmailWriterSbApplication.java
 │       ├── src/main/resources/application.properties
 │       ├── .env.example
 │       └── pom.xml
 ├── FrontEnd/
-│   ├── web-app/                # Pure HTML, CSS, and Vanilla JS web UI
+│   ├── web-app/
 │   │   ├── index.html
 │   │   ├── styles.css
 │   │   └── app.js
-│   └── chrome-extension/       # Manifest V3 Gmail extension ("AI Reply" button)
+│   └── chrome-extension/
 │       ├── manifest.json
 │       ├── content.js
 │       └── content.css
 ├── images/
 │   └── email-reply-generator.png
-├── serve-frontend.cjs          # Static server for FrontEnd/web-app (port 5174)
-├── start-email-writer.ps1      # Starts BackEnd, FrontEnd, and opens Chrome
-└── start-email-writer.bat      # Windows one-click launcher
+├── serve-frontend.cjs
+├── start-email-writer.ps1
+└── start-email-writer.bat
 ```
 
----
+## Setup and Running
 
-## Tech Stack
+### Prerequisites
 
-- **BackEnd:** Java, Spring Boot (`3.4.1`), Spring Web, Spring WebFlux (`WebClient`), Lombok, Jackson, Maven Wrapper
-- **Web FrontEnd:** HTML5, CSS3, Vanilla JavaScript (ES6+), Node.js static file server
-- **Browser Extension:** Chrome Extension Manifest V3, Vanilla JavaScript (`MutationObserver` + `fetch`)
-- **AI API:** Google Gemini REST API (`generateContent`)
+- Java (configured for Java 23 in `pom.xml`, tested with JDK 25)
+- Node.js
+- A Google Gemini API key
 
----
+### 1. Configure Environment Variables
 
-## Prerequisites
-
-- **Java 23+** (or compatible JDK; configured with Lombok `1.18.42`)
-- **Node.js** (used by `serve-frontend.cjs` to serve `FrontEnd/web-app`)
-- **Google Gemini API Key**
-
----
-
-## Environment Setup
-
-Create a `.env` file inside `BackEnd/spring-boot-api/` based on `.env.example`:
+Create `BackEnd/spring-boot-api/.env` using `BackEnd/spring-boot-api/.env.example` as a template:
 
 ```properties
 GEMINI_URL=https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=
 GEMINI_KEY=your_gemini_api_key_here
 ```
 
-`.env` is listed in `BackEnd/spring-boot-api/.gitignore` so your API key is not committed to Git.
+### 2. Run on Windows (Launcher Script)
 
----
-
-## How to Run
-
-### Option 1: One-Command Launch (Windows)
-
-From the `email-writer` root directory in PowerShell:
+From the `email-writer` folder in PowerShell:
 
 ```powershell
 .\start-email-writer.bat
 ```
 
-This script:
-1. Starts the Spring Boot BackEnd on `http://localhost:9811`
-2. Starts the Vanilla JS FrontEnd on `http://localhost:5174`
-3. Opens Google Chrome at `http://localhost:5174`
+This starts the backend on port `9811`, starts the frontend server on port `5174`, and opens `http://localhost:5174` in Chrome.
 
-### Option 2: Run Manually
+### 3. Run Manually
 
-**Terminal 1 — BackEnd (port `9811`):**
+**Start the backend (port `9811`):**
 ```powershell
 cd BackEnd\spring-boot-api
 .\mvnw.cmd spring-boot:run
 ```
 
-**Terminal 2 — Web FrontEnd (port `5174`):**
+**Start the web frontend (port `5174`):**
 ```powershell
 node serve-frontend.cjs
 ```
 
-Then open `http://localhost:5174` in your browser.
+Open `http://localhost:5174` in your browser.
 
-### Option 3: Gmail Chrome Extension
+### 4. Load the Chrome Extension (Optional)
 
-1. Open `chrome://extensions` in Google Chrome and enable **Developer mode**.
+1. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
 2. Click **Load unpacked** and select `FrontEnd/chrome-extension`.
-3. Open `https://mail.google.com`, open or reply to an email thread, and click the **AI Reply** button in the Gmail compose toolbar.
+3. Open Gmail (`https://mail.google.com`) and click **AI Reply** inside the compose toolbar while the backend is running.
 
----
+## API Endpoint
 
-## API Reference
-
-### `POST /api/email/generate`
-
-**URL:** `http://localhost:9811/api/email/generate`
-
-**Request Body (`application/json`):**
-```json
-{
-  "emailContent": "Hi, can we move our 2 PM call to 4 PM?",
-  "tone": "professional"
-}
-```
-
-**Supported `tone` values:** `""` (None), `"professional"`, `"casual"`, `"friendly"`.
-
-**Response (`200 OK`, `text/plain`):** Generated email reply text. Empty or missing `emailContent` returns `400 Bad Request`.
+- **Method & URL:** `POST http://localhost:9811/api/email/generate`
+- **Request Body (`application/json`):**
+  ```json
+  {
+    "emailContent": "Hi, can we move our 2 PM call to 4 PM?",
+    "tone": "professional"
+  }
+  ```
+- **Response:** Plain text reply (`200 OK`), or `400 Bad Request` if `emailContent` is missing or empty.
